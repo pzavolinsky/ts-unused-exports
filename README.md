@@ -26,8 +26,10 @@ npm install -g ts-unused-exports
 
 ## Usage
 
-```shell
-./node_modules/.bin/ts-unused-exports path/to/tsconfig.json [file1.ts ...] [options]
+```json
+"scripts": {
+  "lint": "ts-unused-exports path/to/tsconfig.json [file1.ts ...] [options] && ...",
+}
 ```
 
 or, if installed globally:
