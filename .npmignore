@@ -1,0 +1,14 @@
+.*
+*.log
+*.tgz
+.nyc_output
+coverage
+example
+features
+ispec
+lib/*.map
+lib/test.*
+spec
+src
+tsconfig.json
+tslint.json
