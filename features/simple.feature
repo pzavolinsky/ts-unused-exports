@@ -26,6 +26,18 @@ Scenario: One unused export const
   When analyzing "tsconfig.json"
   Then the result at a.ts is ["b"]
 
+Scenario: Unused export with multiple declarations in one statement
+  Given file "a.ts" is export let a = 5, b = 6, c = 10;
+  And file "b.ts" is import { b } from './a';
+  When analyzing "tsconfig.json"
+  Then the result at a.ts is ["a", "c"]
+
+Scenario: Used export with multiple declarations in one statement
+  Given file "a.ts" is export const a = 5, b = 6;
+  And file "b.ts" is import { a, b } from './a';
+  When analyzing "tsconfig.json"
+  Then the result is { "unusedExports": {} }
+
 Scenario: Used export default
   Given file "a.ts" is export default 1;
   And file "b.ts" is import a from './a';

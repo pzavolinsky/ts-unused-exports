@@ -91,13 +91,15 @@ const parseExportNames = (exportName: string): string[] => {
 
 export const extractExportNames = (path: string, node: ts.Node): string[] => {
   switch (node.kind) {
-    case ts.SyntaxKind.VariableStatement:
-      return parseExportNames(
-        // prettier-ignore
-        (
-          node as ts.VariableStatement
-        ).declarationList.declarations[0].name.getText(),
+    case ts.SyntaxKind.VariableStatement: {
+      // A statement can declare several names: export const a = 1, b = 2;
+      const { declarations } = (node as ts.VariableStatement).declarationList;
+      return declarations.reduce(
+        (names: string[], d) =>
+          names.concat(parseExportNames(d.name.getText())),
+        [],
       );
+    }
     case ts.SyntaxKind.FunctionDeclaration:
       const { name } = node as ts.FunctionDeclaration;
       return [name ? name.text : 'default'];

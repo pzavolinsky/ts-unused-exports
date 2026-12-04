@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Changed
+
+- fix: report every name in an export with multiple declarations (`export const a = 1, b = 2;`), not only the first - #285
+
 ## [11.0.1] - 25 Nov 2024
 
 ### Changed
