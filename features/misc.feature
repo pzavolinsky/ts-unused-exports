@@ -32,3 +32,21 @@ Scenario: Disable with comments
     """
   When analyzing "tsconfig.json"
   Then the result is { "unusedExports": { "a.ts": ["b"] } }
+
+Scenario: tsconfig with a compiler option unknown to this TypeScript version
+  Given file "base.json" is
+    """
+    { "compilerOptions": { "someFutureOption": "5.0" } }
+    """
+  And file "tsconfig.json" is
+    """
+    {
+      "extends": "./base.json",
+      "compilerOptions": { "anotherFutureOption": true },
+      "include": ["**/*.ts"]
+    }
+    """
+  And file "a.ts" is export const a = 1; export const b = 2;
+  And file "b.ts" is import { a } from './a';
+  When analyzing "tsconfig.json"
+  Then the result is { "unusedExports": { "a.ts": ["b"] } }

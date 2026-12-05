@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Changed
+
+- fix: a tsconfig.json with a compiler option unknown to the installed TypeScript version (for example `ignoreDeprecations` with TypeScript 4) no longer stops the analysis - #279
+
 ## [11.0.1] - 25 Nov 2024
 
 ### Changed
