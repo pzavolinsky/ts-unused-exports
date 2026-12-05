@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Changed
+
+- fix: --ignoreLocallyUsed no longer hides exports that are not used anywhere, and now finds local uses in object literals, template literals, JSX, class members, parameters, destructuring defaults, types and default export expressions - #299
+
 ## [11.0.1] - 25 Nov 2024
 
 ### Changed
