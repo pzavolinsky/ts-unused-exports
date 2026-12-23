@@ -22,6 +22,13 @@ type NamespaceHolder = {
 const hasModifier = (node: ts.Node, mod: ts.SyntaxKind): boolean | undefined =>
   node.modifiers && node.modifiers.filter((m) => m.kind === mod).length > 0;
 
+// An identifier that names its parent (a declaration, a property key, a
+// property access, a JSX attribute...) is not a use of a local binding.
+// The exception is a shorthand property like `{ a }`, which is both.
+const isNameOfParent = (node: ts.Node): boolean =>
+  (node.parent as ts.NamedDeclaration).name === node &&
+  node.parent.kind !== ts.SyntaxKind.ShorthandPropertyAssignment;
+
 const processExportDeclaration = (
   node: ts.Node,
   addImport: (fw: FromWhat) => string | undefined,
@@ -161,7 +168,11 @@ export const processNode = (
     addImportsFromNamespace(node, imports, addImport);
   }
 
-  if (extraOptions?.ignoreLocallyUsed && kind === ts.SyntaxKind.Identifier) {
+  if (
+    extraOptions?.ignoreLocallyUsed &&
+    kind === ts.SyntaxKind.Identifier &&
+    !isNameOfParent(node)
+  ) {
     addImport({
       from: removeTsFileExtension(node.getSourceFile().fileName),
       what: [node.getText()],

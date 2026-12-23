@@ -26,6 +26,10 @@ pushd ../example/simple-zero-issues
 run_itest_expect_zero_issues
 popd
 
+pushd ../example/ignore-locally-used
+run_itest_expect_zero_issues --ignoreLocallyUsed
+popd
+
 pushd ../example/filename-ends-with-index
 run_itest_expect_zero_issues
 popd

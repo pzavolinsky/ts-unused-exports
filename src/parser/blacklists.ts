@@ -365,6 +365,22 @@ export const namespaceBlacklist: ReadonlyArray<ts.SyntaxKind> = [
   ts.SyntaxKind.LastJSDocTagNode,
 ];
 
+// Node kinds that can contain a local use of an exported value.
+const ignoreLocalSearched: ReadonlyArray<ts.SyntaxKind> = [
+  ts.SyntaxKind.Identifier,
+  ts.SyntaxKind.TemplateSpan,
+  ts.SyntaxKind.PropertyAssignment,
+  ts.SyntaxKind.ShorthandPropertyAssignment,
+  ts.SyntaxKind.SpreadAssignment,
+  ts.SyntaxKind.JsxElement,
+  ts.SyntaxKind.JsxSelfClosingElement,
+  ts.SyntaxKind.JsxOpeningElement,
+  ts.SyntaxKind.JsxFragment,
+  ts.SyntaxKind.JsxAttributes,
+  ts.SyntaxKind.JsxAttribute,
+  ts.SyntaxKind.JsxSpreadAttribute,
+];
+
 export const ignoreLocalBlacklist = namespaceBlacklist.filter(
-  (kind) => kind !== ts.SyntaxKind.Identifier,
+  (kind) => !ignoreLocalSearched.includes(kind),
 );
