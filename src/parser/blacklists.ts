@@ -365,6 +365,61 @@ export const namespaceBlacklist: ReadonlyArray<ts.SyntaxKind> = [
   ts.SyntaxKind.LastJSDocTagNode,
 ];
 
+// Node kinds that can contain a local use of an exported value or type.
+const ignoreLocalSearched: ReadonlyArray<ts.SyntaxKind> = [
+  ts.SyntaxKind.Identifier,
+  ts.SyntaxKind.TemplateSpan,
+  // object literals
+  ts.SyntaxKind.PropertyAssignment,
+  ts.SyntaxKind.ShorthandPropertyAssignment,
+  ts.SyntaxKind.SpreadAssignment,
+  ts.SyntaxKind.ComputedPropertyName,
+  // JSX
+  ts.SyntaxKind.JsxElement,
+  ts.SyntaxKind.JsxSelfClosingElement,
+  ts.SyntaxKind.JsxOpeningElement,
+  ts.SyntaxKind.JsxFragment,
+  ts.SyntaxKind.JsxAttributes,
+  ts.SyntaxKind.JsxAttribute,
+  ts.SyntaxKind.JsxSpreadAttribute,
+  // class and object members, parameters, destructuring, enums
+  ts.SyntaxKind.MethodDeclaration,
+  ts.SyntaxKind.Constructor,
+  ts.SyntaxKind.GetAccessor,
+  ts.SyntaxKind.SetAccessor,
+  ts.SyntaxKind.PropertyDeclaration,
+  ts.SyntaxKind.Parameter,
+  ts.SyntaxKind.Decorator,
+  ts.SyntaxKind.ObjectBindingPattern,
+  ts.SyntaxKind.ArrayBindingPattern,
+  ts.SyntaxKind.BindingElement,
+  ts.SyntaxKind.EnumMember,
+  // types
+  ts.SyntaxKind.TypeParameter,
+  ts.SyntaxKind.PropertySignature,
+  ts.SyntaxKind.MethodSignature,
+  ts.SyntaxKind.CallSignature,
+  ts.SyntaxKind.ConstructSignature,
+  ts.SyntaxKind.IndexSignature,
+  ts.SyntaxKind.TypePredicate,
+  ts.SyntaxKind.FunctionType,
+  ts.SyntaxKind.ConstructorType,
+  ts.SyntaxKind.TypeQuery,
+  ts.SyntaxKind.TypeLiteral,
+  ts.SyntaxKind.ArrayType,
+  ts.SyntaxKind.TupleType,
+  ts.SyntaxKind.OptionalType,
+  ts.SyntaxKind.RestType,
+  ts.SyntaxKind.UnionType,
+  ts.SyntaxKind.IntersectionType,
+  ts.SyntaxKind.ConditionalType,
+  ts.SyntaxKind.InferType,
+  ts.SyntaxKind.ParenthesizedType,
+  ts.SyntaxKind.TypeOperator,
+  ts.SyntaxKind.IndexedAccessType,
+  ts.SyntaxKind.MappedType,
+];
+
 export const ignoreLocalBlacklist = namespaceBlacklist.filter(
-  (kind) => kind !== ts.SyntaxKind.Identifier,
+  (kind) => !ignoreLocalSearched.includes(kind),
 );

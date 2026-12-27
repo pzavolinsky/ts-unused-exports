@@ -22,6 +22,25 @@ type NamespaceHolder = {
 const hasModifier = (node: ts.Node, mod: ts.SyntaxKind): boolean | undefined =>
   node.modifiers && node.modifiers.filter((m) => m.kind === mod).length > 0;
 
+// An identifier that names its parent (a declaration, a property key, a
+// property access, a JSX attribute...) is not a use of a local binding,
+// and neither is the key in a destructuring like `{ a: x }` or the right
+// side of a qualified name like `NS.a`.
+// The exception is a shorthand property like `{ a }`, which is both.
+const isNameOfParent = (node: ts.Node): boolean => {
+  const { parent } = node;
+  if (ts.isShorthandPropertyAssignment(parent)) {
+    return false;
+  }
+  if (ts.isBindingElement(parent) && parent.propertyName === node) {
+    return true;
+  }
+  if (ts.isQualifiedName(parent) && parent.right === node) {
+    return true;
+  }
+  return (parent as ts.NamedDeclaration).name === node;
+};
+
 const processExportDeclaration = (
   node: ts.Node,
   addImport: (fw: FromWhat) => string | undefined,
@@ -136,6 +155,12 @@ export const processNode = (
 
   if (kind === ts.SyntaxKind.ExportAssignment) {
     addExport('default', node);
+    // With ignoreLocallyUsed, uses inside `export default f(a);` count, but
+    // `export default a;` only exports `a` again, like `export { a as default }`.
+    const { expression } = node as ts.ExportAssignment;
+    if (extraOptions?.ignoreLocallyUsed && !ts.isIdentifier(expression)) {
+      processSubNode(expression, namespace);
+    }
     return;
   }
 
@@ -161,14 +186,24 @@ export const processNode = (
     addImportsFromNamespace(node, imports, addImport);
   }
 
-  if (extraOptions?.ignoreLocallyUsed && kind === ts.SyntaxKind.Identifier) {
+  if (
+    extraOptions?.ignoreLocallyUsed &&
+    kind === ts.SyntaxKind.Identifier &&
+    !isNameOfParent(node)
+  ) {
     addImport({
       from: removeTsFileExtension(node.getSourceFile().fileName),
       what: [node.getText()],
     });
   }
 
-  if (hasModifier(node, ts.SyntaxKind.ExportKeyword)) {
+  // The ignoreLocallyUsed walk also reaches declarations inside namespaces and
+  // `declare module` blocks. Their exports are not exports of this file, so
+  // they only count when searching namespaces, which adds the prefix (`N.q`).
+  if (
+    hasModifier(node, ts.SyntaxKind.ExportKeyword) &&
+    (namespace.length > 0 || ts.isSourceFile(node.parent))
+  ) {
     const nsHolder = {
       namespace,
     };
