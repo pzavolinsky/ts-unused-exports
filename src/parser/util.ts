@@ -6,27 +6,6 @@ export function isUnique<T>(value: T, index: number, self: T[]): boolean {
   return self.indexOf(value) === index;
 }
 
-export const indexCandidates = [
-  '/index',
-  '/index.ts',
-  '/index.cts',
-  '/index.mts',
-  '/index.tsx',
-  '/index.js',
-  '/index.cjs',
-  '/index.mjs',
-];
-
-export const indexCandidateExtensions = [
-  '.ts',
-  '.cts',
-  '.mts',
-  '.tsx',
-  '.js',
-  '.cjs',
-  '.mjs',
-];
-
 export function removeFileExtensionToAllowForJsTsJsxTsx(path: string): string {
   // ref: https://www.typescriptlang.org/docs/handbook/esm-node.html
   const extensionsToStrip = ['.js', '.jsx', '.cjs', '.mjs', '.ts', '.tsx'];

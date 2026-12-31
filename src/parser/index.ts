@@ -13,7 +13,6 @@ import {
 import { FromWhat } from './common';
 import { addExportCore } from './export';
 import { addImportCore } from './import';
-import { indexCandidates } from './util';
 import { isNodeDisabledViaComment } from './comment';
 import { processNode } from './nodeProcessor';
 import { readFileSync } from 'fs';
@@ -21,27 +20,11 @@ import { resolve } from 'path';
 
 import path = require('path');
 
-const cleanFilename = (pathIn: string): string => {
-  const nameOnly = path.parse(pathIn).name;
-  const nameOnlyWithoutIndex = nameOnly.replace(/([\\/])index\.[^.]*$/, '');
-
-  // Imports always have the '.d' part dropped from the filename,
-  // so for the export counting to work with d.ts files, we need to also drop '.d' part.
-  // Assumption: the same folder will not contain two files like: a.ts, a.d.ts.
-  if (!!nameOnlyWithoutIndex.match(/\.d$/)) {
-    return nameOnlyWithoutIndex.substr(0, nameOnly.length - 2);
-  }
-
-  return nameOnlyWithoutIndex;
-};
-
-// We remove extension, so that we can handle many different file types
+// Keep index files distinct from sibling modules of the same name.
+// Match imports without an extension, including the ".d" in ".d.ts".
 const pathWithoutExtension = (pathIn: string): string => {
-  const parsed = path.parse(pathIn);
-
-  if (indexCandidates.some((i) => pathIn.endsWith(i))) return parsed.dir;
-
-  return path.join(parsed.dir, cleanFilename(pathIn));
+  const { dir, name } = path.parse(pathIn);
+  return path.join(dir, name.replace(/\.d$/, ''));
 };
 
 const mapFile = (

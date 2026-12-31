@@ -6,11 +6,10 @@ import {
   LocationInFile,
 } from './types';
 import {
-  indexCandidateExtensions,
-  indexCandidates,
   removeExportStarPrefix,
   removeFileExtensionToAllowForJsTsJsxTsx,
 } from './parser/util';
+import { join } from 'path';
 
 export { Analysis } from './types';
 
@@ -75,41 +74,21 @@ const getExportMap = (files: File[]): ExportMap => {
   return map;
 };
 
+// Keep "foo.ts" and "foo/index.ts" distinct. Resolve a directory only if
+// there is no matching file, using the same native paths as the parser.
+const findImportedFile = (
+  exportMap: ExportMap,
+  key: string,
+): ExportItem | undefined =>
+  exportMap[removeFileExtensionToAllowForJsTsJsxTsx(key)] ||
+  exportMap[join(key, 'index')];
+
 const processImports = (file: File, exportMap: ExportMap): void => {
   Object.keys(file.imports).forEach((key) => {
-    const importedFileExports =
-      exportMap[removeFileExtensionToAllowForJsTsJsxTsx(key)] || null;
+    const importedFileExports = findImportedFile(exportMap, key);
+    if (!importedFileExports) return;
 
-    let ex = importedFileExports?.exports || null;
-
-    // Handle imports from an index file
-    if (!ex) {
-      // Try matching import from /a/b/c -> /a/b/c/index.x
-      for (let c = 0; c < indexCandidates.length; c++) {
-        const indexKey = indexCandidates[c];
-        ex = exportMap[indexKey]?.exports || undefined;
-        if (ex) break;
-      }
-
-      if (!ex && key.endsWith('index')) {
-        // Try matching import from /a/b/c/index -> /a/b/c/index.x
-        for (let c = 0; c < indexCandidateExtensions.length; c++) {
-          const indexKey = key + indexCandidateExtensions[c];
-          ex = exportMap[indexKey]?.exports || undefined;
-          if (ex) break;
-        }
-        if (!ex) {
-          // Try matching import from /a/b/c/index -> /a/b/c
-          const indexKey = key.substring(0, key.length - '/index'.length);
-          ex = exportMap[indexKey]?.exports || undefined;
-        }
-      }
-    }
-
-    if (!ex) {
-      // DEV DEBUG - console.warn(`Could not resolve ${key}`);
-      return;
-    }
+    const ex = importedFileExports.exports;
 
     const addUsage = (imp: string): void => {
       if (!ex[imp]) {
@@ -132,9 +111,7 @@ const processImports = (file: File, exportMap: ExportMap): void => {
       ex[imp].usageCount++;
     };
 
-    if (!!importedFileExports) {
-      importedFileExports.fileWasImported = true;
-    }
+    importedFileExports.fileWasImported = true;
 
     file.imports[key].forEach((imp) => {
       imp === '*' ? Object.keys(ex).forEach(addUsage) : addUsage(imp);
@@ -155,8 +132,12 @@ const expandExportFromStarOrStarAsForFile = (
     .forEach((ex) => {
       delete fileExports.exports[ex];
 
-      const exports = exportMap[removeExportStarPrefix(ex)]?.exports;
-      if (exports) {
+      const importedFileExports = findImportedFile(
+        exportMap,
+        removeExportStarPrefix(ex),
+      );
+      if (importedFileExports) {
+        const exports = importedFileExports.exports;
         Object.keys(exports)
           .filter((e) => e != 'default')
           .forEach((key) => {
@@ -174,16 +155,8 @@ const expandExportFromStarOrStarAsForFile = (
             // else is export-as: so this file exports a new namespace.
 
             // Mark the items as imported, for the imported file:
-            const importedFileExports = exportMap[removeExportStarPrefix(ex)];
-            if (importedFileExports) {
-              // DEV DEBUG
-              /* console.log(
-                `Marking as used: ${key} in ${removeExportStarPrefix(ex)}`,
-              );
-              console.dir(Object.keys(exportMap));*/
-              importedFileExports.fileWasImported = true;
-              importedFileExports.exports[key].usageCount++;
-            }
+            importedFileExports.fileWasImported = true;
+            importedFileExports.exports[key].usageCount++;
           });
       }
     });

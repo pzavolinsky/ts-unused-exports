@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Changed
+
+- fix: resolve directory imports and re-exports on Windows, including path aliases, and keep a file distinct from a directory index with the same name - #289, #302
+
 ## [11.0.1] - 25 Nov 2024
 
 ### Changed

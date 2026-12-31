@@ -31,8 +31,8 @@ Scenario: export * from ./a/a/a.ts
   And file "c.ts" is import { A } from './a';
 
   When analyzing "tsconfig.json"
-  # note A_innermost_unused is not detected - that would require parsing for all usages of the namespace
-  Then the result is { "unusedExports": { "a/index.ts": ["A_unused"] } }
+  # ./a resolves to a/a.ts, so a/a/index.ts is not imported.
+  Then the result is { "unusedExports": { "a/index.ts": ["A_unused"], "a/a/index.ts": ["A", "A_innermost_unused"] } }
 
 Scenario: export * from ./a1/a2/a.ts
   Given file "a1/a2/a.ts" is
@@ -127,8 +127,8 @@ Scenario: export * from ./a/a/a.ts - import skipping the mid-level
   And file "c.ts" is import { A } from './a';
 
   When analyzing "tsconfig.json"
-  # note A_innermost_unused IS detected
-  Then the result is { "unusedExports": { "a/index.ts": ["A_unused", "A_innermost_unused"] } }
+  # ./a/a resolves to a/a/a.ts, bypassing a/a/index.ts.
+  Then the result is { "unusedExports": { "a/index.ts": ["A_unused", "A_innermost_unused"], "a/a/index.ts": ["A", "A_innermost_unused"] } }
 
 Scenario: export * from ./a/a/a.ts - import skipping the mid-level
   Given file "a/a/a.ts" is
@@ -151,8 +151,8 @@ Scenario: export * from ./a/a/a.ts - import skipping the mid-level
   And file "c.ts" is import { A } from './a';
 
   When analyzing "tsconfig.json"
-  # note A_innermost_unused is NOT detected
-  Then the result is { "unusedExports": { "a/index.ts": ["A_unused"] } }
+  # Neither the explicit file import nor a/a.ts uses a/a/index.ts.
+  Then the result is { "unusedExports": { "a/index.ts": ["A_unused"], "a/a/index.ts": ["A", "A_innermost_unused"] } }
 
 Scenario: export * from ./a
   Given file "a/index.ts" is
