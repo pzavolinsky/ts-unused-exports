@@ -9,7 +9,7 @@ Scenario: Ignore all using regex
   Given file "test/a.ts" is export const a = 1;
   And file "test/b.ts" is export const b = 1;
   And file "test/c.ts" is export const c = 1;
-  When analyzing "tsconfig.json" with files ["--excludePathsFromReport=test\/(a|b)"]
+  When analyzing "tsconfig.json" with files ["--excludePathsFromReport=test[/\\\\](a|b)"]
   Then the result is { "unusedExports": { "test/c.ts": ["c"] } }
 
 Scenario: Ignore none

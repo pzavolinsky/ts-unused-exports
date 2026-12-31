@@ -8,8 +8,6 @@ import { Imports } from '../types';
 import { existsSync } from 'fs';
 import { isUnique } from './util';
 
-import path = require('path');
-
 // Parse Imports
 
 const EXTENSIONS = [
@@ -40,12 +38,6 @@ const isRelativeToBaseDir = (baseDir: string, from: string): boolean =>
   existsSync(resolve(baseDir, from, 'index.cts')) ||
   existsSync(resolve(baseDir, from, 'index.mts')) ||
   existsSync(resolve(baseDir, from, 'index.tsx'));
-
-const joinWithBaseUrl = (baseUrl: string, from: string) => {
-  if (!from.startsWith(baseUrl)) return path.join(baseUrl, from);
-
-  return from;
-};
 
 export const extractImport = (decl: ts.ImportDeclaration): FromWhat => {
   const from = getFrom(decl.moduleSpecifier);
@@ -106,7 +98,7 @@ export const addImportCore = (
       let matchedPath;
 
       if (isRelativeToBaseDir(baseUrl, from)) {
-        return joinWithBaseUrl(baseUrl, from);
+        return resolve(baseUrl, from);
       }
 
       if (
@@ -118,15 +110,11 @@ export const addImportCore = (
           EXTENSIONS,
         ))
       ) {
-        const matched = declarationFilePatch(matchedPath);
-
-        if (!matched.startsWith(baseUrl)) return path.join(baseUrl, matched);
-
-        // Use join to normalize path separators, since tsconfig-path can return mixed path separators (Windows)
-        return path.join(matched);
+        // Aliases can already be absolute, with a mix of slashes on Windows.
+        return resolve(baseUrl, declarationFilePatch(matchedPath));
       }
 
-      return joinWithBaseUrl(baseUrl, from);
+      return resolve(baseUrl, from);
     }
   };
 

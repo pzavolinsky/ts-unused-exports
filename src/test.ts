@@ -13,7 +13,7 @@ import pickledCucumber, { SetupFn } from 'pickled-cucumber';
 
 import { Analysis } from './types';
 import { analyzeTsConfig } from './app';
-import { join } from 'path';
+import { join, relative, sep } from 'path';
 import { runCli } from './cli';
 import { tmpdir } from 'os';
 
@@ -87,18 +87,17 @@ const setup: SetupFn = ({
         pathFor(tsconfigFileName),
         fileNames ? JSON.parse(fileNames).map(pathFor) : undefined,
       );
-      const tmp = `${getCtx('DIR')}/`;
+      const fixturePath = (file: string): string =>
+        relative(getCtx('DIR'), file).split(sep).join('/');
       const withoutTmpDir = Object.keys(unusedExports).reduce((acc, k) => {
-        acc[fixDot(k.replace(tmp, ''))] = unusedExports[k];
+        acc[fixDot(fixturePath(k))] = unusedExports[k];
         return acc;
       }, {} as typeof unusedExports);
       const analysisWithouttmpDir: Analysis = {
         unusedExports: withoutTmpDir,
       };
       setCtx('$result', analysisWithouttmpDir);
-      const withoutTmpFiles = unusedFiles?.map((k) => {
-        return k.replace(tmp, '');
-      });
+      const withoutTmpFiles = unusedFiles?.map(fixturePath);
       setCtx('$unused_files', withoutTmpFiles);
     },
     { optional: 'with files' },
@@ -145,7 +144,11 @@ const setup: SetupFn = ({
       } else {
         const unusedExports = Object.keys(result.unusedExports).reduce(
           (acc, k) => {
-            acc[k] = result.unusedExports[k].map((item) => item.exportName);
+            acc[k] = result.unusedExports[k].map(({ exportName }) =>
+              exportName.startsWith('* -> ')
+                ? exportName.split(sep).join('/')
+                : exportName,
+            );
             return acc;
           },
           {} as Record<string, string[]>,
